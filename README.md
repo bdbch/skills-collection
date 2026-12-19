@@ -1,4 +1,4 @@
-# skills
+# skills-collection
 
 Sammlung von Agent Skills im offenen [Agent Skills](https://agentskills.io)-Format, kompatibel mit [skills.sh](https://skills.sh).
 
@@ -7,8 +7,8 @@ Sammlung von Agent Skills im offenen [Agent Skills](https://agentskills.io)-Form
 Alle Skills oder einen einzelnen Skill installieren:
 
 ```bash
-npx skills add bdbch/skills
-npx skills add bdbch/skills --skill data-driven-ui-states
+npx skills add bdbch/skills-collection
+npx skills add bdbch/skills-collection --skill data-driven-ui-states
 ```
 
 ## Enthaltene Skills
