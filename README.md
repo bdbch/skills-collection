@@ -13,9 +13,9 @@ npx skills add bdbch/skills-collection --skill data-driven-ui-states
 
 ## Enthaltene Skills
 
-| Skill | Beschreibung |
-| --- | --- |
-| [`data-driven-ui-states`](./skills/data-driven-ui-states/SKILL.md) | Entwurf und Implementierung datengetriebener UI-Screens mit allen fünf Zuständen: Loading, Empty, Error, Overflow und Loaded. |
+| Skill | Beschreibung | Quelle |
+| --- | --- | --- |
+| [`data-driven-ui-states`](./skills/data-driven-ui-states/SKILL.md) | Design and implementation of data-driven UI screens with all five states: loading, empty, error, overflow, and loaded. | Video: "The UI Screens You Forgot to Design" (0:00-7:57) |
 
 ## Struktur
 

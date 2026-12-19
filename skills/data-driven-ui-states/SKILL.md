@@ -1,133 +1,129 @@
 ---
 name: data-driven-ui-states
-description: Entwirft und implementiert datengetriebene UI-Screens mit allen fünf Pflichtzuständen (Loading, Empty, Error, Overflow und Loaded). Verwenden beim Erstellen, Refactoring oder Prüfen von Listen, Tabellen, Dashboards, Formularen, Charts und Ansichten, die Daten asynchron laden.
-metadata:
-  source: "The UI Screens You Forgot to Design (0:00-7:57)"
-  language: de
+description: Design and implement data-driven UI screens covering five states (loading, empty, error, overflow, and loaded). Use when building, refactoring, or reviewing lists, tables, dashboards, forms, charts, and views that load data asynchronously.
 ---
 
-# Datengetriebene UI-Screens (5 Zustände)
+# Data-driven UI states
 
-Diese Anleitung gilt für jeden UI/UX-Screen, der Daten asynchron lädt, filtert, anzeigt oder speichert. Grundlage sind alle Konzepte und Beispiele aus dem Video "The UI Screens You Forgot to Design" (0:00-7:57).
+Apply these rules to any screen that loads, filters, displays, or saves data asynchronously.
 
-## 1. Grundprinzip
+## 1. Core principle
 
-- Berücksichtige bei jedem Screen, der Daten lädt, fünf Zustände: **Loading**, **Empty**, **Error**, **Overflow** und **Loaded** (7:46-7:57).
-- Entwirf den **Loading-Zustand immer zuerst**, bevor du den fertigen Loaded-Zustand umsetzt (7:46-7:57).
-- Ein Empty State tritt auch ohne Konto auf: Ein ausgeloggter YouTube-Startscreen zeigt mangels Nutzerdaten eine einfache Karte statt eines Feeds (0:00-0:11).
+- Account for five states on every data-loading screen: **loading**, **empty**, **error**, **overflow**, and **loaded**.
+- Design the **loading** state first, before implementing the loaded state.
+- An empty state can appear without an account. For example, a signed-out YouTube home screen displays a simple card because there is no user data.
 
-## 2. Loading-Zustand
+## 2. Loading state
 
-### Rahmen erhalten statt Screen ersetzen
-- Ersetze nicht den gesamten Screen durch einen Spinner.
-- Blende Sidebar, Titel, Suche und statische Labels nicht aus.
-- Der bestehende Rahmen bleibt sichtbar, nur der Datenbereich wird ausgetauscht (0:33-0:51, 2:00-2:07).
+### Keep the layout shell visible
+- Do not replace the entire screen with a spinner.
+- Keep the sidebar, page title, search bar, and static labels visible.
+- Swap only the data region while loading.
 
-### Spinner-Flimmern vermeiden
-- Warte etwa **500 ms**, bevor ein Spinner eingeblendet wird, da Daten oft innerhalb von rund einer Drittelsekunde geladen sind.
-- Wenn der Spinner erscheint, halte ihn mindestens **200 ms** sichtbar, damit er nicht blinkt (0:53-1:15).
+### Avoid spinner flicker
+- Wait about **500 ms** before showing a spinner, because requests often complete in around one third of a second.
+- If a spinner appears, keep it visible for at least **200 ms** so it does not flash.
 
-### Lange Ladevorgänge erklären
-- Zeige bei langen Vorgängen (z. B. erster Sync nach dem Verbinden von fünf Bankkonten über 10 Sekunden) an, was gerade passiert und wie weit der Fortschritt ist (1:15-1:31).
+### Show progress for long operations
+- For long-running tasks (for example, an initial sync after connecting five bank accounts that takes over 10 seconds), show what is currently happening and how far along the task is.
 
-### Passgenaue Skeletons ohne Layout-Shift
-- Passe Skeletons an die echte Struktur, Höhe und Spalten der Daten an, damit beim Laden kein Layout-Shift entsteht (Google misst Layout-Shifts, und sie stören Nutzer beim Klicken).
-- Graue statische Elemente wie Titel, Sidebar oder vorhandene Labels nicht unnötig aus (1:32-2:07).
+### Match skeletons to real data
+- Match skeleton structure, row height, and column widths to the actual content to prevent layout shifts. Layout shifts are measured by Google and interrupt users when they click.
+- Do not dim or gray out static elements such as titles, sidebars, or existing labels.
 
-### Refresh ohne hartes Zurücksetzen
-- Lasse beim Aktualisieren (Refresh) bestehende Zeilen abgedunkelt stehen, bis die neuen Daten eintreffen, statt sie sofort durch ein Skeleton zu ersetzen (2:27-2:39).
+### Preserve existing data on refresh
+- When refreshing data that is already on screen, keep the existing rows visible and dimmed until the new data arrives. Do not replace them immediately with a skeleton.
 
-### Optimistic Updates gezielt einsetzen
-- Nutze Optimistic Updates (sofortige Rückmeldung in der UI mit Rollback bei Fehler) für unkritische Aktionen wie das Abhaken eines Eintrags.
-- Verwende Optimistic Updates ausdrücklich **nicht** für Zahlungen oder Löschvorgänge (2:07-2:26).
+### Use optimistic updates selectively
+- Use optimistic updates (update the UI immediately and roll back on failure) for low-risk actions such as checking off an item.
+- Do not use optimistic updates for payments or delete actions.
 
-### Sauberer State-Initialwert
-- Starte Datenlisten im State als `null`, solange sie noch laden.
-- Ein leeres Array (`[]`) bedeutet ausdrücklich echte Null-Einträge.
-- Setze eine Liste bei fehlgeschlagenen Requests niemals auf ein leeres Array (3:27-3:55).
+### Initialize lists as `null`
+- Initialize data lists as `null` while they are loading.
+- Reserve an empty array (`[]`) for a completed request that returned zero items.
+- Do not reset a list to an empty array when a request fails.
 
 ```ts
 type DataState<T> = {
-  items: T[] | null // null = lädt noch, [] = geladen aber wirklich leer
+  items: T[] | null // null = loading, [] = loaded with zero items
   error: { message: string; errorId?: string } | null
   isRefreshing: boolean
 }
 ```
 
-## 3. Empty-Zustand
+## 3. Empty state
 
-Zeige niemals pauschal "Keine Daten".
+Never show a generic "No data" message.
 
-### Drei Fälle klar trennen
-1. **Neues Konto am ersten Tag:** Es wurden noch keine Daten angelegt (2:42-2:59).
-2. **Suche ohne Treffer:** Es gibt Daten, aber kein Eintrag passt zur Suche (z. B. Suche nach "gym") (3:16-3:23).
-3. **Alles erledigt / bezahlt:** Es gab Einträge, aber aktuell ist nichts offen (2:42-2:59, 3:16-3:26).
+### Separate the three empty cases
+1. **New account on day one:** The user has not created any data yet.
+2. **Search with no matches:** Data exists, but nothing matches the current query (for example, searching for "gym").
+3. **All done or paid:** Items existed, but nothing is currently open or pending.
 
-### Aufbau eines Empty States
-Basierend auf der Analyse von 16 Empty States (2:59-3:16):
-- Kurze Überschrift (ca. 3-4 Wörter).
-- Ein Satz, der erklärt, was hier hingehört und wie die Daten entstehen.
-- Ein Haupt-Button für genau diese Aktion.
+### Empty state structure
+- Write a short heading of about 3 to 4 words.
+- Add one sentence explaining what belongs in this view and how items get created.
+- Include one primary button for that exact action.
 
-### Sonderfall leere Suche
-- Zeige den eingegebenen Suchbegriff im Empty State an.
-- Biete einen direkten Button zum Zurücksetzen der Suche an (3:16-3:23).
+### Search with no results
+- Display the search term that returned no matches.
+- Provide a button to reset or clear the search.
 
-## 4. Error-Zustand
+## 4. Error state
 
-### Verständliche Fehlermeldungen
-- Schreibe nicht nur "Etwas ist schiefgelaufen" (wie bei rund der Hälfte von 12 untersuchten Error-Screens).
-- Erkläre verständlich, was fehlgeschlagen ist, und mache deutlich, dass die Schuld nicht beim Nutzer liegt (3:57-4:15).
+### Explain the failure clearly
+- Avoid vague copy like "Something went wrong".
+- Explain what failed and make it clear that the user did not cause the error.
 
-### Wiederholen und Support-Hilfe
-- Biete einen **"Erneut versuchen"-Button** an (wie bei allen 12 untersuchten Screens).
-- Stelle bei anhaltenden Fehlern eine **kopierbare Fehler-ID** bereit, damit niemand lange Codes in den Support-Chat abtippen muss (4:16-4:27).
+### Provide recovery and support details
+- Include a **Try again** button.
+- For persistent errors, display a **copyable error ID** so users do not have to retype long codes into support chat.
 
-### Fehler isolieren
-- Isoliere fehlgeschlagene Teilbereiche: Wenn z. B. ein Preis-Chart separat lädt und fehlschlägt, zerstöre nicht das gesamte Panel mit Preis und Regeln (4:28-4:43).
+### Isolate failures
+- Isolate errors to the section that failed. For example, if a price chart loads separately and fails, keep the price and rules panel intact.
 
-### Teilweise Sync-Fehler sichtbar halten
-- Bei teilweisen Fehlern (z. B. 4 von 5 Konten synchronisiert) erkläre genau, welches Konto fehlgeschlagen ist.
-- Biete einen eigenen Reconnect-Button für das betroffene Konto an.
-- Zeige einen dauerhaften Hinweis in der Sidebar an, weil Toasts nach dem Schließen verschwinden (4:44-5:06).
+### Surface partial sync errors persistently
+- For partial failures (for example, 4 of 5 accounts synced), state clearly which account failed.
+- Provide a dedicated reconnect button for the affected account.
+- Show a persistent indicator in the sidebar, because toasts disappear after they are dismissed.
 
-### Robuste Formulare
-- **Speichern:** Halte die Button-Breite konstant, zeige einen Spinner im Button und blockiere Mehrfachklicks (z. B. um versehentliche mehrfache Gym-Mitgliedschaften zu vermeiden).
-- **Speicherfehler:** Behalte alle Nutzereingaben und zeige den Fehler oben im Formular an.
-- **Validierung:** Starte die Feldvalidierung erst beim Verlassen des Feldes (`onBlur`) und entferne den Fehler nach Korrektur sofort.
-- **Barrierefreiheit bei Fehlern:** Nutze zusätzlich zu Rot immer ein Icon und eine Textnachricht, damit Farbenblinde (ca. 1 von 12 Männern) den Fehler sicher erkennen (5:07-6:14).
+### Build reliable forms
+- **Saving:** Keep the submit button width fixed, show a spinner inside the button, and block repeated clicks (for example, to prevent accidental duplicate gym memberships).
+- **Save failures:** Preserve all user input and display the error at the top of the form.
+- **Validation:** Start field validation when the user leaves the field (`onBlur`). Clear the error as soon as the user fixes the value.
+- **Accessibility:** Pair red error styling with both an icon and a text message. Roughly 1 in 12 men have color vision deficiency.
 
-## 5. Overflow- & Edge-Case-Zustand
+## 5. Overflow and edge-case state
 
-- Prüfe den Loaded-Zustand nicht nur mit idealen Design-Daten, sondern gezielt mit unvollständigen und extremen Realdaten (0:11-0:18, 6:15-6:24).
+- Test the loaded state with incomplete and extreme real-world data, not just ideal mock data.
 
-### Fehlende Felder abfangen
-- Bei fehlendem Icon ein Fallback-Icon (z. B. Kategorie-Icon) statt `undefined` anzeigen.
-- Bei fehlendem Preis "Nicht festgelegt" statt `NaN` anzeigen.
-- Bei Summen nur vorhandene Werte addieren (6:26-6:43).
+### Handle missing fields
+- If an icon is missing, render a fallback icon (for example, a category icon) instead of `undefined`.
+- If a price is missing, display "Not set" instead of `NaN`.
+- Sum only the values that are present.
 
-### Sehr große Zahlen formatieren
-- Stelle Zahlen unter einem Schwellenwert (z. B. 1.000) exakt dar und runde sie darüber kompakt (z. B. hohe Kontostände), damit sie benachbarte Namen oder Labels nicht wegschieben (6:43-6:58).
+### Format very large numbers
+- Display numbers exactly below a threshold (for example, 1,000) and round them compactly above the threshold (for example, large account balances) so they do not push labels or names out of place.
 
-### Lange Strings ohne Leerzeichen
-- Erlaube bei langen Strings ohne Leerzeichen (z. B. Domains) Zeilenumbrüche (`overflow-wrap: anywhere` / `break-word`), begrenze sie auf z. B. zwei Zeilen und schneide den Rest ab.
-- Setze in Flex- und Grid-Kindern `min-width: 0`, damit Ellipsis greift und Elemente nicht aus dem Panel gedrückt werden (7:00-7:34).
+### Wrap and truncate long strings
+- Allow long strings without spaces (such as domain names) to wrap, clamp them to a small line limit (for example, two lines), and truncate the overflow.
+- Set `min-width: 0` on flex and grid children so ellipsis works and elements do not overflow their panel.
 
-### Saubere Pluralisierung
-- Formuliere Texte für **0**, **1** und **mehrere** Einträge getrennt (z. B. nicht "one results", sondern "Keine Ergebnisse", "1 Ergebnis", "5 Ergebnisse") (7:35-7:45).
+### Pluralize accurately
+- Handle **0**, **1**, and **multiple** items separately (for example, "No results", "1 result", "5 results", never "1 results" or "one results").
 
-## Checkliste vor der Fertigstellung
+## Checklist before finishing
 
-- [ ] Alle fünf Zustände sind umgesetzt: Loading, Empty, Error, Overflow, Loaded.
-- [ ] Loading wurde zuerst entworfen; Rahmen, Sidebar, Titel und Suche bleiben sichtbar.
-- [ ] Spinner erscheint erst nach ca. 500 ms und bleibt mindestens 200 ms sichtbar.
-- [ ] Lange Vorgänge zeigen Fortschritt und aktuelle Aktion.
-- [ ] Skeletons entsprechen Höhe und Spalten der echten Daten (kein Layout-Shift).
-- [ ] Refresh dunkelt bestehende Zeilen ab statt sie sofort zu ersetzen.
-- [ ] Keine Optimistic Updates für Zahlungen oder Löschvorgänge.
-- [ ] Listen starten als `null`, Fehler setzen Listen nicht auf `[]`.
-- [ ] Empty State unterscheidet neues Konto, leere Suche (mit Begriff und Reset-Button) und alles erledigt.
-- [ ] Error State nennt Ursache ohne Schuldzuweisung, bietet "Erneut versuchen" und eine kopierbare Fehler-ID.
-- [ ] Teilfehler sind isoliert; Sync-Fehler zeigen einen dauerhaften Hinweis in der Sidebar und einen Reconnect-Button.
-- [ ] Formulare blockieren Doppelklicks, halten Button-Breite, validieren ab `blur`, entfernen Fehler sofort nach Korrektur, behalten Eingaben bei Fehler und nutzen Rot plus Icon plus Text.
-- [ ] Fehlende Icons/Preise, große Zahlen, lange Domains (`min-width: 0`) und Pluralisierung für 0/1/n sind getestet.
+- [ ] All five states are implemented: loading, empty, error, overflow, and loaded.
+- [ ] Loading was designed first. The layout shell, sidebar, title, and search bar stay visible.
+- [ ] Spinners wait about 500 ms before appearing and stay visible for at least 200 ms.
+- [ ] Long operations display progress and describe the current step.
+- [ ] Skeletons match real row heights and columns with no layout shift.
+- [ ] Refresh dims existing rows instead of immediately replacing them with a skeleton.
+- [ ] Optimistic updates are not used for payments or delete actions.
+- [ ] Lists start as `null`, and failed requests never overwrite them with `[]`.
+- [ ] Empty states distinguish a new account, a search with no matches (showing the query and a reset button), and all items completed.
+- [ ] Error states explain what failed without blaming the user, include a Try again button, and show a copyable error ID for persistent errors.
+- [ ] Partial failures are isolated. Sync errors include a reconnect button and a persistent sidebar indicator.
+- [ ] Forms lock button width, block double clicks, validate on blur, clear errors immediately on fix, preserve input on failure, and combine red with an icon and text.
+- [ ] Missing icons and prices, large numbers, long strings (`min-width: 0`), and pluralization for 0, 1, and many items are tested.
